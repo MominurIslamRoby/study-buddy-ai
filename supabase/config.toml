@@ -1,0 +1,4 @@
+project_id = "hnvuxdzfhvoygcbvbngo"
+
+[functions.study-assistant]
+verify_jwt = false

@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MessageSquare, Send, Bot, User, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+import { askAI } from "@/lib/studyApi";
 
 interface Message {
   role: "user" | "assistant";
@@ -19,6 +21,7 @@ const AskAI = ({ notes }: AskAIProps) => {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -29,10 +32,10 @@ const AskAI = ({ notes }: AskAIProps) => {
   }, [messages]);
 
   const suggestedQuestions = [
-    "Explain binary trees in simple terms",
-    "What's the difference between BFS and DFS?",
-    "How do I balance a binary search tree?",
-    "Give me a real-world example of tree usage",
+    "Explain this topic in simple terms",
+    "What are the most important concepts?",
+    "Give me a real-world example",
+    "How do I remember this better?",
   ];
 
   const sendMessage = async (messageText: string = input) => {
@@ -43,21 +46,18 @@ const AskAI = ({ notes }: AskAIProps) => {
     setInput("");
     setIsLoading(true);
 
-    // Simulated AI response - will be replaced with actual API call
-    setTimeout(() => {
-      const responses: Record<string, string> = {
-        "explain binary trees in simple terms": "A binary tree is like a family tree, but each person can have at most 2 children. The person at the top is called the 'root', and people with no children are called 'leaves'. It's used in computer science to organize data efficiently - like how you might organize files in folders!",
-        "what's the difference between bfs and dfs?": "BFS (Breadth-First Search) explores level by level, like reading a book page by page. DFS (Depth-First Search) goes deep first, like exploring one path in a maze completely before trying another. BFS uses a queue, DFS uses a stack!",
-        "how do i balance a binary search tree?": "You can balance a BST using rotation operations! When a tree becomes 'heavy' on one side, rotations shift nodes around to make it balanced. AVL trees do this automatically after every insertion, keeping the height difference between subtrees at most 1.",
-        default: "Based on your notes about data structures, I can help explain concepts! Binary trees are fundamental structures used in many algorithms. Each node has at most two children, making operations like search efficient at O(log n) for balanced trees. Would you like me to explain any specific concept in more detail?",
-      };
-
-      const key = messageText.toLowerCase();
-      const responseText = responses[key] || responses.default;
-
-      setMessages(prev => [...prev, { role: "assistant", content: responseText }]);
+    try {
+      const result = await askAI(messageText, notes || undefined);
+      setMessages(prev => [...prev, { role: "assistant", content: result.answer }]);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to get response. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
       setIsLoading(false);
-    }, 1500);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -83,7 +83,6 @@ const AskAI = ({ notes }: AskAIProps) => {
         </CardHeader>
         
         <CardContent className="flex-1 flex flex-col min-h-0">
-          {/* Messages Area */}
           <div className="flex-1 overflow-y-auto space-y-4 pr-2 mb-4">
             {messages.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-8">
@@ -92,10 +91,11 @@ const AskAI = ({ notes }: AskAIProps) => {
                 </div>
                 <h3 className="font-display text-lg font-semibold mb-2">Hi! I'm your study assistant</h3>
                 <p className="text-sm text-muted-foreground mb-6 max-w-md">
-                  Ask me anything about your notes or any concept you'd like to understand better.
+                  {notes.trim() 
+                    ? "Ask me anything about your notes or any concept you'd like to understand better."
+                    : "Upload some notes first for more relevant answers, or ask me any study question!"}
                 </p>
                 
-                {/* Suggested questions */}
                 <div className="flex flex-wrap gap-2 justify-center">
                   {suggestedQuestions.map((question, index) => (
                     <button
@@ -131,7 +131,7 @@ const AskAI = ({ notes }: AskAIProps) => {
                           : "bg-secondary/50 border border-glass-border rounded-bl-sm"
                       )}
                     >
-                      <p className="text-sm leading-relaxed">{message.content}</p>
+                      <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.content}</p>
                     </div>
                     {message.role === "user" && (
                       <div className="w-8 h-8 rounded-lg bg-accent flex items-center justify-center flex-shrink-0">
@@ -159,7 +159,6 @@ const AskAI = ({ notes }: AskAIProps) => {
             )}
           </div>
 
-          {/* Input Area */}
           <div className="flex-shrink-0 flex gap-3">
             <Input
               value={input}

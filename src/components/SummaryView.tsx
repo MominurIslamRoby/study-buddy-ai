@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { BookOpen, RefreshCw, Copy, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { generateSummary, SummaryResponse } from "@/lib/studyApi";
 
 interface SummaryViewProps {
   notes: string;
@@ -10,14 +11,11 @@ interface SummaryViewProps {
 
 const SummaryView = ({ notes }: SummaryViewProps) => {
   const [isGenerating, setIsGenerating] = useState(false);
-  const [summary, setSummary] = useState<{
-    bullets: string[];
-    keyPoints: string[];
-  } | null>(null);
+  const [summary, setSummary] = useState<SummaryResponse | null>(null);
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
 
-  const generateSummary = async () => {
+  const handleGenerate = async () => {
     if (!notes.trim()) {
       toast({
         title: "No notes provided",
@@ -29,25 +27,18 @@ const SummaryView = ({ notes }: SummaryViewProps) => {
 
     setIsGenerating(true);
     
-    // Simulated AI response - will be replaced with actual API call
-    setTimeout(() => {
-      setSummary({
-        bullets: [
-          "Binary trees are hierarchical structures with nodes having at most two children",
-          "Key components include root, leaf nodes, height, and depth measurements",
-          "Three main types: Full, Complete, and Perfect binary trees",
-          "Balanced trees offer O(log n) time complexity for operations",
-          "Three traversal methods: Inorder, Preorder, and Postorder",
-        ],
-        keyPoints: [
-          "Root: Topmost node of the tree",
-          "Leaf: Node with no children",
-          "BST: Binary Search Tree maintains sorted order",
-          "Inorder traversal visits nodes in ascending order for BST",
-        ],
+    try {
+      const result = await generateSummary(notes);
+      setSummary(result);
+    } catch (error) {
+      toast({
+        title: "Error generating summary",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
       });
+    } finally {
       setIsGenerating(false);
-    }, 1500);
+    }
   };
 
   const copyToClipboard = () => {
@@ -72,7 +63,6 @@ const SummaryView = ({ notes }: SummaryViewProps) => {
           </div>
           <h3 className="font-display text-xl font-semibold mb-2">No Notes Yet</h3>
           <p className="text-muted-foreground mb-4">Upload your notes first to generate a summary</p>
-          <Button variant="outline">Go to Upload</Button>
         </CardContent>
       </Card>
     );
@@ -96,7 +86,7 @@ const SummaryView = ({ notes }: SummaryViewProps) => {
               <Button variant="glass" size="icon" onClick={copyToClipboard} disabled={!summary}>
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
               </Button>
-              <Button variant="default" onClick={generateSummary} disabled={isGenerating}>
+              <Button variant="default" onClick={handleGenerate} disabled={isGenerating}>
                 <RefreshCw className={`w-4 h-4 mr-2 ${isGenerating ? 'animate-spin' : ''}`} />
                 {isGenerating ? "Generating..." : summary ? "Regenerate" : "Generate"}
               </Button>
@@ -106,7 +96,6 @@ const SummaryView = ({ notes }: SummaryViewProps) => {
         <CardContent>
           {summary ? (
             <div className="space-y-6">
-              {/* Bullet Summary */}
               <div className="space-y-3">
                 <h4 className="font-display font-semibold text-sm text-muted-foreground uppercase tracking-wide">Summary</h4>
                 <ul className="space-y-2">
@@ -125,7 +114,6 @@ const SummaryView = ({ notes }: SummaryViewProps) => {
                 </ul>
               </div>
 
-              {/* Key Points */}
               <div className="space-y-3">
                 <h4 className="font-display font-semibold text-sm text-muted-foreground uppercase tracking-wide">Key Definitions</h4>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -144,8 +132,8 @@ const SummaryView = ({ notes }: SummaryViewProps) => {
           ) : (
             <div className="text-center py-12">
               <p className="text-muted-foreground mb-4">Click "Generate" to create an AI-powered summary of your notes</p>
-              <Button variant="hero" onClick={generateSummary}>
-                Generate Summary
+              <Button variant="hero" onClick={handleGenerate} disabled={isGenerating}>
+                {isGenerating ? "Generating..." : "Generate Summary"}
               </Button>
             </div>
           )}
