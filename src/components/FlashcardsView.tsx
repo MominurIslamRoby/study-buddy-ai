@@ -4,11 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Sparkles, RefreshCw, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-
-interface Flashcard {
-  term: string;
-  definition: string;
-}
+import { generateFlashcards, Flashcard } from "@/lib/studyApi";
 
 interface FlashcardsViewProps {
   notes: string;
@@ -21,7 +17,7 @@ const FlashcardsView = ({ notes }: FlashcardsViewProps) => {
   const [isFlipped, setIsFlipped] = useState(false);
   const { toast } = useToast();
 
-  const generateFlashcards = async () => {
+  const handleGenerate = async () => {
     if (!notes.trim()) {
       toast({
         title: "No notes provided",
@@ -35,35 +31,18 @@ const FlashcardsView = ({ notes }: FlashcardsViewProps) => {
     setCurrentCard(0);
     setIsFlipped(false);
     
-    setTimeout(() => {
-      setFlashcards([
-        {
-          term: "Binary Tree",
-          definition: "A hierarchical data structure where each node has at most two children, referred to as the left child and the right child.",
-        },
-        {
-          term: "Root Node",
-          definition: "The topmost node in a tree structure, which has no parent node.",
-        },
-        {
-          term: "Leaf Node",
-          definition: "A node in a tree that has no children, also known as a terminal node.",
-        },
-        {
-          term: "Height of a Tree",
-          definition: "The length of the longest path from the root to a leaf node.",
-        },
-        {
-          term: "Inorder Traversal",
-          definition: "A tree traversal method that visits nodes in the order: Left subtree → Root → Right subtree. Results in ascending order for BST.",
-        },
-        {
-          term: "Time Complexity",
-          definition: "O(log n) for balanced binary trees for search, insertion, and deletion operations.",
-        },
-      ]);
+    try {
+      const result = await generateFlashcards(notes);
+      setFlashcards(result.flashcards || []);
+    } catch (error) {
+      toast({
+        title: "Error generating flashcards",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
       setIsGenerating(false);
-    }, 1500);
+    }
   };
 
   const nextCard = () => {
@@ -93,7 +72,6 @@ const FlashcardsView = ({ notes }: FlashcardsViewProps) => {
           </div>
           <h3 className="font-display text-xl font-semibold mb-2">No Notes Yet</h3>
           <p className="text-muted-foreground mb-4">Upload your notes first to generate flashcards</p>
-          <Button variant="outline">Go to Upload</Button>
         </CardContent>
       </Card>
     );
@@ -113,7 +91,7 @@ const FlashcardsView = ({ notes }: FlashcardsViewProps) => {
                 <CardDescription>Click cards to flip and reveal definitions</CardDescription>
               </div>
             </div>
-            <Button variant="default" onClick={generateFlashcards} disabled={isGenerating}>
+            <Button variant="default" onClick={handleGenerate} disabled={isGenerating}>
               <RefreshCw className={`w-4 h-4 mr-2 ${isGenerating ? 'animate-spin' : ''}`} />
               {isGenerating ? "Generating..." : flashcards.length ? "Regenerate" : "Generate"}
             </Button>
@@ -122,7 +100,6 @@ const FlashcardsView = ({ notes }: FlashcardsViewProps) => {
         <CardContent>
           {flashcards.length > 0 ? (
             <div className="space-y-6">
-              {/* Progress dots */}
               <div className="flex justify-center gap-2">
                 {flashcards.map((_, index) => (
                   <button
@@ -139,22 +116,17 @@ const FlashcardsView = ({ notes }: FlashcardsViewProps) => {
                 ))}
               </div>
 
-              {/* Flashcard */}
-              <div className="perspective-container flex justify-center">
+              <div className="flex justify-center" style={{ perspective: '1000px' }}>
                 <div
                   onClick={flipCard}
-                  className={cn(
-                    "relative w-full max-w-lg h-64 cursor-pointer transition-transform duration-500",
-                    "transform-style-preserve-3d"
-                  )}
+                  className="relative w-full max-w-lg h-64 cursor-pointer transition-transform duration-500"
                   style={{
                     transformStyle: 'preserve-3d',
                     transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0)',
                   }}
                 >
-                  {/* Front */}
                   <div
-                    className="absolute inset-0 p-8 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 border border-primary/30 flex items-center justify-center backface-hidden"
+                    className="absolute inset-0 p-8 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 border border-primary/30 flex items-center justify-center"
                     style={{ backfaceVisibility: 'hidden' }}
                   >
                     <div className="text-center">
@@ -166,7 +138,6 @@ const FlashcardsView = ({ notes }: FlashcardsViewProps) => {
                     </div>
                   </div>
 
-                  {/* Back */}
                   <div
                     className="absolute inset-0 p-8 rounded-2xl bg-gradient-to-br from-accent/20 to-accent/5 border border-accent/30 flex items-center justify-center"
                     style={{ 
@@ -184,7 +155,6 @@ const FlashcardsView = ({ notes }: FlashcardsViewProps) => {
                 </div>
               </div>
 
-              {/* Navigation */}
               <div className="flex items-center justify-center gap-4">
                 <Button variant="glass" size="icon" onClick={prevCard}>
                   <ChevronLeft className="w-5 h-5" />
@@ -197,7 +167,6 @@ const FlashcardsView = ({ notes }: FlashcardsViewProps) => {
                 </Button>
               </div>
 
-              {/* Keyboard hint */}
               <p className="text-center text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1">
                   <RotateCcw className="w-3 h-3" /> Click card to flip
@@ -207,8 +176,8 @@ const FlashcardsView = ({ notes }: FlashcardsViewProps) => {
           ) : (
             <div className="text-center py-12">
               <p className="text-muted-foreground mb-4">Click "Generate" to create flashcards from your notes</p>
-              <Button variant="hero" onClick={generateFlashcards}>
-                Generate Flashcards
+              <Button variant="hero" onClick={handleGenerate} disabled={isGenerating}>
+                {isGenerating ? "Generating..." : "Generate Flashcards"}
               </Button>
             </div>
           )}

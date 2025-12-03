@@ -4,12 +4,7 @@ import { Button } from "@/components/ui/button";
 import { HelpCircle, RefreshCw, CheckCircle, XCircle, RotateCcw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-
-interface Question {
-  question: string;
-  options: string[];
-  correct: number;
-}
+import { generateQuiz, Question } from "@/lib/studyApi";
 
 interface QuizViewProps {
   notes: string;
@@ -25,7 +20,7 @@ const QuizView = ({ notes }: QuizViewProps) => {
   const [answeredQuestions, setAnsweredQuestions] = useState<Set<number>>(new Set());
   const { toast } = useToast();
 
-  const generateQuiz = async () => {
+  const handleGenerate = async () => {
     if (!notes.trim()) {
       toast({
         title: "No notes provided",
@@ -42,36 +37,18 @@ const QuizView = ({ notes }: QuizViewProps) => {
     setScore(0);
     setAnsweredQuestions(new Set());
     
-    setTimeout(() => {
-      setQuestions([
-        {
-          question: "What is the maximum number of children a node can have in a binary tree?",
-          options: ["1", "2", "3", "Unlimited"],
-          correct: 1,
-        },
-        {
-          question: "What is the time complexity of search in a balanced binary tree?",
-          options: ["O(1)", "O(log n)", "O(n)", "O(n²)"],
-          correct: 1,
-        },
-        {
-          question: "Which traversal method visits nodes in ascending order for a BST?",
-          options: ["Preorder", "Postorder", "Inorder", "Level order"],
-          correct: 2,
-        },
-        {
-          question: "What is a leaf node in a binary tree?",
-          options: ["The topmost node", "A node with no children", "A node with one child", "A node with two children"],
-          correct: 1,
-        },
-        {
-          question: "In a Full Binary Tree, every node has:",
-          options: ["Exactly 1 child", "0 or 2 children", "At least 2 children", "At most 1 child"],
-          correct: 1,
-        },
-      ]);
+    try {
+      const result = await generateQuiz(notes);
+      setQuestions(result.questions || []);
+    } catch (error) {
+      toast({
+        title: "Error generating quiz",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
       setIsGenerating(false);
-    }, 1500);
+    }
   };
 
   const handleAnswer = (index: number) => {
@@ -111,7 +88,6 @@ const QuizView = ({ notes }: QuizViewProps) => {
           </div>
           <h3 className="font-display text-xl font-semibold mb-2">No Notes Yet</h3>
           <p className="text-muted-foreground mb-4">Upload your notes first to generate a quiz</p>
-          <Button variant="outline">Go to Upload</Button>
         </CardContent>
       </Card>
     );
@@ -142,7 +118,7 @@ const QuizView = ({ notes }: QuizViewProps) => {
               <RotateCcw className="w-4 h-4 mr-2" />
               Try Again
             </Button>
-            <Button variant="hero" onClick={generateQuiz}>
+            <Button variant="hero" onClick={handleGenerate}>
               <RefreshCw className="w-4 h-4 mr-2" />
               New Quiz
             </Button>
@@ -166,7 +142,7 @@ const QuizView = ({ notes }: QuizViewProps) => {
                 <CardDescription>Test your knowledge with AI-generated questions</CardDescription>
               </div>
             </div>
-            <Button variant="default" onClick={generateQuiz} disabled={isGenerating}>
+            <Button variant="default" onClick={handleGenerate} disabled={isGenerating}>
               <RefreshCw className={`w-4 h-4 mr-2 ${isGenerating ? 'animate-spin' : ''}`} />
               {isGenerating ? "Generating..." : questions.length ? "New Quiz" : "Generate"}
             </Button>
@@ -175,7 +151,6 @@ const QuizView = ({ notes }: QuizViewProps) => {
         <CardContent>
           {questions.length > 0 ? (
             <div className="space-y-6">
-              {/* Progress */}
               <div className="flex items-center gap-4">
                 <div className="flex-1 h-2 bg-secondary/50 rounded-full overflow-hidden">
                   <div 
@@ -188,7 +163,6 @@ const QuizView = ({ notes }: QuizViewProps) => {
                 </span>
               </div>
 
-              {/* Question */}
               <div className="p-6 rounded-2xl bg-secondary/30 border border-glass-border">
                 <h3 className="font-display text-xl font-semibold mb-6">
                   {questions[currentQuestion].question}
@@ -231,7 +205,6 @@ const QuizView = ({ notes }: QuizViewProps) => {
                 </div>
               </div>
 
-              {/* Next Button */}
               {answeredQuestions.has(currentQuestion) && (
                 <div className="flex justify-end animate-fade-in">
                   <Button variant="hero" onClick={nextQuestion}>
@@ -243,8 +216,8 @@ const QuizView = ({ notes }: QuizViewProps) => {
           ) : (
             <div className="text-center py-12">
               <p className="text-muted-foreground mb-4">Click "Generate" to create a quiz from your notes</p>
-              <Button variant="hero" onClick={generateQuiz}>
-                Generate Quiz
+              <Button variant="hero" onClick={handleGenerate} disabled={isGenerating}>
+                {isGenerating ? "Generating..." : "Generate Quiz"}
               </Button>
             </div>
           )}
