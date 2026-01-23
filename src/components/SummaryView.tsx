@@ -29,7 +29,11 @@ const SummaryView = ({ notes }: SummaryViewProps) => {
     
     try {
       const result = await generateSummary(notes);
-      setSummary(result);
+      // Ensure arrays exist even if API returns unexpected structure
+      setSummary({
+        bullets: Array.isArray(result?.bullets) ? result.bullets : [],
+        keyPoints: Array.isArray(result?.keyPoints) ? result.keyPoints : []
+      });
     } catch (error) {
       toast({
         title: "Error generating summary",
