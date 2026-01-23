@@ -117,12 +117,65 @@ serve(async (req) => {
     // For JSON responses, try to parse them
     if (action !== 'ask') {
       try {
-        const parsed = JSON.parse(content);
+        // Clean up potential markdown code blocks
+        let cleanContent = content.trim();
+        if (cleanContent.startsWith('```json')) {
+          cleanContent = cleanContent.slice(7);
+        } else if (cleanContent.startsWith('```')) {
+          cleanContent = cleanContent.slice(3);
+        }
+        if (cleanContent.endsWith('```')) {
+          cleanContent = cleanContent.slice(0, -3);
+        }
+        cleanContent = cleanContent.trim();
+        
+        const parsed = JSON.parse(cleanContent);
+        
+        // Ensure expected structure for each action type
+        if (action === 'summarize') {
+          return new Response(JSON.stringify({
+            bullets: Array.isArray(parsed.bullets) ? parsed.bullets : [],
+            keyPoints: Array.isArray(parsed.keyPoints) ? parsed.keyPoints : []
+          }), {
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+        if (action === 'quiz') {
+          return new Response(JSON.stringify({
+            questions: Array.isArray(parsed.questions) ? parsed.questions : []
+          }), {
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+        if (action === 'flashcards') {
+          return new Response(JSON.stringify({
+            flashcards: Array.isArray(parsed.flashcards) ? parsed.flashcards : []
+          }), {
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+        
         return new Response(JSON.stringify(parsed), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
-      } catch {
-        // If parsing fails, return raw content
+      } catch (parseError) {
+        console.error('JSON parse error:', parseError, 'Content:', content);
+        // Return safe defaults based on action
+        if (action === 'summarize') {
+          return new Response(JSON.stringify({ bullets: [], keyPoints: [] }), {
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+        if (action === 'quiz') {
+          return new Response(JSON.stringify({ questions: [] }), {
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+        if (action === 'flashcards') {
+          return new Response(JSON.stringify({ flashcards: [] }), {
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
         return new Response(JSON.stringify({ raw: content }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
