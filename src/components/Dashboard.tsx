@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BookOpen, FileText, HelpCircle, Sparkles, MessageSquare, ArrowLeft } from "lucide-react";
+import { BookOpen, FileText, HelpCircle, Sparkles, MessageSquare, ArrowLeft, LogOut, User } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
 import NotesInput from "./NotesInput";
 import SummaryView from "./SummaryView";
 import QuizView from "./QuizView";
@@ -17,6 +19,8 @@ const Dashboard = ({ onBack }: DashboardProps) => {
   const [notes, setNotes] = useState("");
   const [activeTab, setActiveTab] = useState("upload");
   const [isProcessing, setIsProcessing] = useState(false);
+  const { user, signOut } = useAuth();
+  const { toast } = useToast();
 
   const features = [
     { id: "upload", label: "Upload Notes", icon: FileText },
@@ -25,6 +29,15 @@ const Dashboard = ({ onBack }: DashboardProps) => {
     { id: "flashcards", label: "Flashcards", icon: Sparkles },
     { id: "ask", label: "Ask AI", icon: MessageSquare },
   ];
+
+  const handleSignOut = async () => {
+    await signOut();
+    toast({
+      title: "Signed out",
+      description: "You've been successfully signed out.",
+    });
+    onBack();
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -41,6 +54,18 @@ const Dashboard = ({ onBack }: DashboardProps) => {
               </div>
               <span className="font-display font-semibold text-lg">Study Assistant</span>
             </div>
+          </div>
+          
+          {/* User info and sign out */}
+          <div className="flex items-center gap-4">
+            <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground">
+              <User className="w-4 h-4" />
+              <span className="max-w-[150px] truncate">{user?.email}</span>
+            </div>
+            <Button variant="ghost" size="sm" onClick={handleSignOut}>
+              <LogOut className="w-4 h-4 mr-2" />
+              Sign Out
+            </Button>
           </div>
         </div>
       </header>
