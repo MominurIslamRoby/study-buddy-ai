@@ -1,11 +1,15 @@
 import { Button } from "@/components/ui/button";
-import { BookOpen, Sparkles, Brain } from "lucide-react";
+import { BookOpen, Sparkles, Brain, LogIn } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface HeroProps {
   onGetStarted: () => void;
 }
 
 const Hero = ({ onGetStarted }: HeroProps) => {
+  const { user } = useAuth();
+
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
       {/* Background gradient orbs */}
@@ -24,6 +28,18 @@ const Hero = ({ onGetStarted }: HeroProps) => {
           backgroundSize: '60px 60px'
         }}
       />
+
+      {/* Auth button in top right */}
+      {!user && (
+        <div className="absolute top-6 right-6 z-20">
+          <Link to="/auth">
+            <Button variant="glass" size="sm">
+              <LogIn className="w-4 h-4 mr-2" />
+              Sign In
+            </Button>
+          </Link>
+        </div>
+      )}
 
       <div className="container relative z-10 px-4 py-20">
         <div className="max-w-4xl mx-auto text-center">
@@ -49,10 +65,19 @@ const Hero = ({ onGetStarted }: HeroProps) => {
 
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center animate-fade-in" style={{ animationDelay: '0.3s' }}>
-            <Button variant="hero" size="xl" onClick={onGetStarted}>
-              <BookOpen className="w-5 h-5 mr-2" />
-              Start Learning
-            </Button>
+            {user ? (
+              <Button variant="hero" size="xl" onClick={onGetStarted}>
+                <BookOpen className="w-5 h-5 mr-2" />
+                Start Learning
+              </Button>
+            ) : (
+              <Link to="/auth">
+                <Button variant="hero" size="xl">
+                  <BookOpen className="w-5 h-5 mr-2" />
+                  Get Started
+                </Button>
+              </Link>
+            )}
             <Button variant="glass" size="lg">
               <Brain className="w-5 h-5 mr-2" />
               Watch Demo
